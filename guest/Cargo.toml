@@ -1,0 +1,14 @@
+[package]
+name = "zkvm-hqc-guest"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "sign-guest"
+path = "../zkvm_hqc.rs"
+
+[dependencies]
+risc0-zkvm = { version = "=3.1.0", default-features = false, features = ["std"] }
+
+[workspace]
