@@ -17,6 +17,49 @@ The benchmark warms up each operation, and reports median wall-clock latency. Ke
 
 The GitHub Actions job runs the same command and puts the measurements in its run summary.
 
+### Local results (Apple Silicon)
+
+Median wall-clock latency from the local `just bench` run. Each size uses five samples for STARK signing and 100 for every other operation.
+
+| Operation | 1 KiB (ms) | 10 KiB (ms) | 100 KiB (ms) | 1 MiB (ms) | 10 MiB (ms) |
+|---|---:|---:|---:|---:|---:|
+| RISC Zero STARK sign (local r0vm) | 3504.0567 | 3713.2495 | 3854.2640 | 3556.6490 | 3652.5263 |
+| RISC Zero STARK verify | 9.6120 | 9.7277 | 9.8932 | 11.5110 | 28.3468 |
+| RISC Zero verify two grants + leaf | 28.9632 | 29.0426 | 29.2439 | 30.8870 | 47.6120 |
+| RSA-2048 PSS sign (RustCrypto) | 0.8745 | 0.8919 | 1.0560 | 2.7444 | 19.4044 |
+| RSA-2048 PSS verify (RustCrypto) | 0.0909 | 0.1067 | 0.2694 | 1.9374 | 18.6302 |
+| HQC-128 + ChaCha20-Poly1305 encrypt | 0.7016 | 0.7152 | 0.8558 | 2.3120 | 16.6350 |
+| HQC-128 + ChaCha20-Poly1305 decrypt | 1.0597 | 1.0754 | 1.2167 | 2.6536 | 16.9721 |
+| RSA-2048 OAEP + ChaCha20-Poly1305 encrypt | 0.0955 | 0.1092 | 0.2492 | 1.6902 | 15.9917 |
+| RSA-2048 OAEP + ChaCha20-Poly1305 decrypt | 0.8768 | 0.8838 | 1.0325 | 2.5062 | 16.8044 |
+
+#### Latency penalty over RSA-2048
+
+At **1 KiB**, STARK signing took **3.50 s (4,007× RSA-PSS)** and verification took **9.61 ms (106× RSA-PSS)**. At **10 MiB**, those ratios fell to **188×** and **1.52×**, respectively. HQC envelope encryption went from **7.35×** to **1.04×** RSA-OAEP, while decryption went from **1.21×** to **1.01×**. Both envelope paths include payload encryption or decryption.
+
+| Operation ratio (1× = RSA-2048) | 1 KiB | 10 KiB | 100 KiB | 1 MiB | 10 MiB |
+|---|---:|---:|---:|---:|---:|
+| STARK sign / RSA-PSS sign | 4006.93× | 4163.30× | 3649.87× | 1295.97× | 188.23× |
+| STARK verify / RSA-PSS verify | 105.74× | 91.17× | 36.72× | 5.94× | 1.52× |
+| HQC envelope encrypt / RSA-OAEP envelope encrypt | 7.35× | 6.55× | 3.43× | 1.37× | 1.04× |
+| HQC envelope decrypt / RSA-OAEP envelope decrypt | 1.21× | 1.22× | 1.18× | 1.06× | 1.01× |
+
+### Post-quantum signature baselines
+
+OpenSSL 3.6.4 on an Apple M4 Max, using two-second elapsed-time windows. These are mean signature-operation latencies with OpenSSL's benchmark input and settings. The payload sweep above uses the Rust benchmark and reports medians.
+
+| OpenSSL signature | Assumption | Sign (ms/op) | Verify (ms/op) |
+|---|---|---:|---:|
+| RSA-2048 | Factoring | 0.371 | 0.010 |
+| ML-DSA-44 | Module lattices | 0.367 | 0.055 |
+| SLH-DSA-SHA2-128f | Hash-based | 6.745 | 0.404 |
+
+[ML-DSA](https://csrc.nist.gov/pubs/fips/204/final) provides a lattice-based baseline. [SLH-DSA](https://csrc.nist.gov/pubs/fips/205/final) provides the lattice-free baseline for ordinary digital signatures.
+
+~~~sh
+openssl speed -elapsed -seconds 2 -signature-algorithms rsa2048 ML-DSA-44 SLH-DSA-SHA2-128f
+~~~
+
 ### GitHub Actions results
 
 Median wall-clock times in milliseconds. Each payload ran on a separate Ubuntu 24.04 runner. CPU models varied, so differences across columns include runner variation. Each cell uses 100 timed samples, except STARK signing, which uses five.
@@ -37,7 +80,7 @@ The guest receives a fixed-size digest. The host hashes the full payload during 
 
 ### Local OpenSSL baseline
 
-Separate from the Rust benchmark, OpenSSL 3.6.4 on Darwin arm64 reported these average latencies in two-second samples per operation. These timings cover RSA primitives on a separate machine.
+Separate from the Rust benchmark, OpenSSL 3.6.4 on Darwin arm64 reported these average latencies in two-second samples per operation. These earlier timings cover RSA primitives.
 
 | OpenSSL baseline | Sign | Verify | Encapsulate | Decapsulate |
 |---|---:|---:|---:|---:|
