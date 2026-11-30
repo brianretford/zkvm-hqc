@@ -2,6 +2,12 @@ name: Crypto benchmark
 on:
   push:
   workflow_dispatch:
+    inputs:
+      payload_kib:
+        description: Payload size in KiB
+        type: choice
+        default: all
+        options: [all, '1', '10', '100', '1024', '10240']
 
 permissions:
   contents: read
@@ -12,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        payload_kib: [1, 10, 100, 1024, 10240]
+        payload_kib: ${{ fromJSON(inputs.payload_kib && inputs.payload_kib != 'all' && format('[{0}]', inputs.payload_kib) || '[1, 10, 100, 1024, 10240]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
