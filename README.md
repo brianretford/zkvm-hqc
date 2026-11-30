@@ -6,35 +6,38 @@ This is a research demo. The chosen-message unforgeability of using RISC Zero re
 
 ## Benchmark
 
-Install the RISC Zero Rust toolchain and r0vm 3.1.0 using [rzup](https://dev.risczero.com/api/zkvm/install), then run:
+Install [Just](https://just.systems/) and use [rzup](https://dev.risczero.com/api/zkvm/install) to install the RISC Zero Rust toolchain and r0vm 3.1.0. From the repository root, run the full sweep or pass one payload size in KiB.
 
 ```sh
-cargo run --release --example bench
+just bench           # 1 KiB, 10 KiB, 100 KiB, 1 MiB, 10 MiB
+just bench-size 10   # 10 KiB only
 ```
 
-The benchmark uses a 1 KiB payload, warms up each operation, and reports median wall-clock latency. Key generation and delegation issuance are outside the timed operations. STARK signing includes the cost of launching the local prover and verifying its output. The verifier benchmark measures one receipt and a two-grant chain with a leaf receipt. The RSA comparison uses RustCrypto RSA-2048 PSS/SHA-256 and OAEP/SHA-256. Both encryption paths use ChaCha20-Poly1305. These are runtime baselines with different cryptographic assumptions.
+The benchmark warms up each operation, and reports median wall-clock latency. Key generation and delegation issuance are outside the timed operations. STARK signing includes the cost of launching the local prover and verifying its output. The verifier benchmark measures one receipt and a two-grant chain with a leaf receipt. The RSA comparison uses RustCrypto RSA-2048 PSS/SHA-256 and OAEP/SHA-256. Both encryption paths use ChaCha20-Poly1305. These are runtime baselines with different cryptographic assumptions.
 
 The GitHub Actions job runs the same command and puts the measurements in its run summary.
 
 ### GitHub Actions results
 
-The [first benchmark run](https://github.com/brianretford/zkvm-hqc/actions/runs/46476442358) measured a 1 KiB payload on one Ubuntu 24.04 runner. Times are median wall-clock milliseconds.
+Median wall-clock times in milliseconds. Each payload ran on a separate Ubuntu 24.04 runner. CPU models varied, so differences across columns include runner variation. Each cell uses 100 timed samples, except STARK signing, which uses five.
 
-| Operation | Samples | Median (ms) |
-|---|---:|---:|
-| RISC Zero STARK sign | 5 | 27525.8980 |
-| RISC Zero STARK verify | 100 | 16.0367 |
-| RISC Zero verify two grants and a leaf | 100 | 48.0628 |
-| RSA-2048 PSS sign | 100 | 1.6001 |
-| RSA-2048 PSS verify | 100 | 0.1535 |
-| HQC-128 + ChaCha20-Poly1305 encrypt | 100 | 3.0946 |
-| HQC-128 + ChaCha20-Poly1305 decrypt | 100 | 4.6943 |
-| RSA-2048 OAEP + ChaCha20-Poly1305 encrypt | 100 | 0.1578 |
-| RSA-2048 OAEP + ChaCha20-Poly1305 decrypt | 100 | 1.6066 |
+| Operation | 1 KiB | 10 KiB | 100 KiB | 1 MiB | 10 MiB |
+|---|---:|---:|---:|---:|---:|
+| RISC Zero STARK sign (local r0vm) | 29274.7695 | 23582.8504 | 29385.3773 | 34755.8886 | 34793.1145 |
+| RISC Zero STARK verify | 15.0450 | 12.3969 | 15.1073 | 18.1891 | 24.9758 |
+| RISC Zero verify two grants + leaf | 45.1595 | 37.2334 | 45.2558 | 53.1543 | 59.8791 |
+| RSA-2048 PSS sign (RustCrypto) | 1.8143 | 1.3781 | 1.8792 | 2.9315 | 8.8972 |
+| RSA-2048 PSS verify (RustCrypto) | 0.1796 | 0.1543 | 0.2361 | 0.8935 | 6.8695 |
+| HQC-128 + ChaCha20-Poly1305 encrypt | 3.2265 | 2.3848 | 3.3021 | 4.5701 | 11.5696 |
+| HQC-128 + ChaCha20-Poly1305 decrypt | 5.0674 | 3.6064 | 4.9546 | 6.5375 | 13.5923 |
+| RSA-2048 OAEP + ChaCha20-Poly1305 encrypt | 0.1834 | 0.1588 | 0.2465 | 1.0086 | 7.9969 |
+| RSA-2048 OAEP + ChaCha20-Poly1305 decrypt | 1.8162 | 1.3869 | 1.8904 | 3.0456 | 10.0851 |
+
+The guest receives a fixed-size digest. The host hashes the full payload during signing and verification. The [matrix run](https://github.com/brianretford/zkvm-hqc/actions/runs/46486820521) contains four sizes, and the [10 KiB retry](https://github.com/brianretford/zkvm-hqc/actions/runs/46487400913) supplies the remaining column. The [original 1 KiB run](https://github.com/brianretford/zkvm-hqc/actions/runs/46476442358) is also available.
 
 ### Local OpenSSL baseline
 
-Separate from the Rust benchmark, OpenSSL 3.6.4 on Darwin arm64 reported these average latencies in two-second samples per operation. These are primitive timings, not the 1 KiB envelope measurements above.
+Separate from the Rust benchmark, OpenSSL 3.6.4 on Darwin arm64 reported these average latencies in two-second samples per operation. These timings cover RSA primitives on a separate machine.
 
 | OpenSSL baseline | Sign | Verify | Encapsulate | Decapsulate |
 |---|---:|---:|---:|---:|
