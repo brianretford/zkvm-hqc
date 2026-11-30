@@ -1,0 +1,30 @@
+name: Crypto benchmark
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install RISC Zero toolchain
+        run: |
+          set -o pipefail
+          curl -fsSL https://risczero.com/install | bash
+          "$HOME/.risc0/bin/rzup" install rust
+          "$HOME/.risc0/bin/rzup" install r0vm 3.1.0
+          echo "$HOME/.risc0/bin" >> "$GITHUB_PATH"
+      - name: Run benchmark
+        env:
+          RISC0_DEV_MODE: "0"
+        shell: bash
+        run: |
+          set -o pipefail
+          uname -sm
+          lscpu
+          cargo run --release --example bench | tee "$GITHUB_STEP_SUMMARY"
