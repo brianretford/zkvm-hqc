@@ -8,6 +8,11 @@ permissions:
 
 jobs:
   benchmark:
+    name: Benchmark (${{ matrix.payload_kib }} KiB)
+    strategy:
+      fail-fast: false
+      matrix:
+        payload_kib: [1, 10, 100, 1024, 10240]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -22,9 +27,13 @@ jobs:
       - name: Run benchmark
         env:
           RISC0_DEV_MODE: "0"
+          PAYLOAD_KIB: ${{ matrix.payload_kib }}
         shell: bash
         run: |
           set -o pipefail
           uname -sm
           lscpu
-          cargo run --release --example bench | tee "$GITHUB_STEP_SUMMARY"
+          {
+            printf "Runner: %s\n\n" "$(lscpu | awk -F': *' '/^Model name:/ {print $2}')"
+            cargo run --release --example bench -- "$PAYLOAD_KIB"
+          } | tee "$GITHUB_STEP_SUMMARY"
