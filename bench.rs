@@ -29,7 +29,9 @@ fn bench<T>(name: &str, count: usize, mut operation: impl FnMut() -> Result<T>) 
 }
 
 fn main() -> Result<()> {
-    let message = [42; 1024];
+    let kib = std::env::args().nth(1).as_deref().unwrap_or("1").parse::<usize>()?;
+    ensure!((1..=10_240).contains(&kib), "payload size must be 1–10,240 KiB");
+    let message = vec![42; kib * 1024];
     let scope = [1; 32];
     let guest = Signer {
         guest_id: SIGN_GUEST_ID,
@@ -87,7 +89,7 @@ fn main() -> Result<()> {
     };
     ensure!(rsa_decrypt()? == message);
 
-    println!("| Operation (1 KiB payload) | Samples | Median (ms) |");
+    println!("| Operation ({kib} KiB payload) | Samples | Median (ms) |");
     println!("|---|---:|---:|");
     bench("RISC Zero STARK sign (local r0vm)", 5, || {
         guest.sign_public(&leaf, scope, &message)
