@@ -16,6 +16,22 @@ The benchmark uses a 1 KiB payload, warms up each operation, and reports median 
 
 The GitHub Actions job runs the same command and puts the measurements in its run summary.
 
+### GitHub Actions results
+
+The [first benchmark run](https://github.com/brianretford/zkvm-hqc/actions/runs/46476442358) measured a 1 KiB payload on one Ubuntu 24.04 runner. Times are median wall-clock milliseconds.
+
+| Operation | Samples | Median (ms) |
+|---|---:|---:|
+| RISC Zero STARK sign | 5 | 27525.8980 |
+| RISC Zero STARK verify | 100 | 16.0367 |
+| RISC Zero verify two grants and a leaf | 100 | 48.0628 |
+| RSA-2048 PSS sign | 100 | 1.6001 |
+| RSA-2048 PSS verify | 100 | 0.1535 |
+| HQC-128 + ChaCha20-Poly1305 encrypt | 100 | 3.0946 |
+| HQC-128 + ChaCha20-Poly1305 decrypt | 100 | 4.6943 |
+| RSA-2048 OAEP + ChaCha20-Poly1305 encrypt | 100 | 0.1578 |
+| RSA-2048 OAEP + ChaCha20-Poly1305 decrypt | 100 | 1.6066 |
+
 ### Local OpenSSL baseline
 
 Separate from the Rust benchmark, OpenSSL 3.6.4 on Darwin arm64 reported these average latencies in two-second samples per operation. These are primitive timings, not the 1 KiB envelope measurements above.
